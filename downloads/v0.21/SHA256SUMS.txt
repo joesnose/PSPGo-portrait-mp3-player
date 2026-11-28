@@ -1,0 +1,2 @@
+96f55d69da1de11250a145eb47af2611cc8b52b0aeb2b9919e72b54f58d5c044  portrait-player-v0.21-source.zip
+a6f8ca39cf441e462da45324fc386953196e53b0fc3ad0b5f15eecd4958a60b6  portrait-player-v0.21.zip

@@ -8,9 +8,9 @@ Native PSP MP3 playback for **ARK on 6.61**, with album artwork, folder browsing
 
 ## Download and install
 
-**[Download v0.20](https://github.com/joesnose/PSPGo-portrait-mp3-player/raw/refs/heads/main/downloads/v0.20/portrait-player-v0.20.zip)** · [Release notes](https://github.com/joesnose/PSPGo-portrait-mp3-player/releases/tag/v0.20) · [Checksums](downloads/v0.20/SHA256SUMS.txt) · [Source ZIP](https://github.com/joesnose/PSPGo-portrait-mp3-player/raw/refs/heads/main/downloads/v0.20/portrait-player-v0.20-source.zip)
+**[Download v0.21](https://github.com/joesnose/PSPGo-portrait-mp3-player/raw/refs/heads/main/downloads/v0.21/portrait-player-v0.21.zip)** · [Release notes](https://github.com/joesnose/PSPGo-portrait-mp3-player/releases/tag/v0.21) · [Checksums](downloads/v0.21/SHA256SUMS.txt) · [Source ZIP](https://github.com/joesnose/PSPGo-portrait-mp3-player/raw/refs/heads/main/downloads/v0.21/portrait-player-v0.21-source.zip)
 
-Version **0.20** retains viewed album covers beyond the old 64-slot limit and queues thumbnail saves so scrolling cannot discard them. Cache-folder detection uses the PSP-native directory API. Playback, seeking and controls are unchanged.
+Version **0.21** lets saved thumbnails load while scrolling and finishes an already-started image instead of cancelling it on each navigation input. New source-image decodes still wait for a brief pause, and the low-priority worker yields periodically. The retained cache, playback, seeking and controls are unchanged.
 
 Extract the ZIP into your existing `PSP/GAME/JoeMusic` folder on the Memory Stick. It appears in the Game menu as **Portrait Player**. The folder name is retained so existing settings continue to work. The application needs:
 
@@ -21,7 +21,7 @@ PSP/GAME/JoeMusic/music_buttons.prx
 
 The app loads its helper itself. **Do not add `music_buttons.prx` to seplugins or PLUGINS.TXT.** The helper reads HOME, volume and slider state and adjusts the system volume through the firmware API. It has no firmware patches or input hooks.
 
-When upgrading, keep `folders.cfg`, `position.txt` and `theme.cfg`. **From v0.17–v0.19, replace `EBOOT.PBP` only; the helper is unchanged.** From v0.16 or earlier, replace both `EBOOT.PBP` and `music_buttons.prx` to get shared system volume.
+When upgrading, keep `folders.cfg`, `position.txt` and `theme.cfg`. **From v0.17–v0.20, replace `EBOOT.PBP` only; the helper is unchanged.** From v0.16 or earlier, replace both `EBOOT.PBP` and `music_buttons.prx` to get shared system volume.
 
 Memory Stick launch is the confirmed setup. Internal-storage launch has a `fatms0:` workaround for the PSP Go's storage redirection, but card access from internal launches still needs hardware confirmation.
 
@@ -61,7 +61,7 @@ If the helper is missing or fails to load, **Circle remains the playback control
 
 Press **SELECT → Add a music folder**, choose a storage device, and browse to a music folder. Press **Cross** to include that folder and every subfolder. Add more locations if needed, then **Triangle** in Settings to rescan.
 
-Library shows folders containing MP3s, with cover tiles loaded by a background worker. Compact covers stay in RAM within a 4 MiB pixel budget (about 1,080 covers), with 12 expanded tiles for drawing. Completed thumbnails are queued for saving in `cover-cache-v1` beside the EBOOT; failed writes are retried. Recently viewed covers are evicted only when the pixel budget is full. New cover jobs pause while you navigate and resume about 140 ms after release, prioritising the selected folder. Already-loaded RAM thumbnails stay visible during scrolling; new rows show placeholders until their artwork is ready. The first uncached visit still needs the source image decoded. Nearby folders are prefetched while idle, and the already-decoded player cover is reused when it matches the folder’s representative track. Missing art retains the folder icon. Opening a folder previews its artwork and MP3 list in the player; HOME or Circle plays the highlighted track. Nested folders have separate Library entries. The directory browser shows folders and MP3s only.
+Library shows folders containing MP3s, with cover tiles loaded by a background worker. Compact covers stay in RAM within a 4 MiB pixel budget (about 1,080 covers), with 12 expanded tiles for drawing. Completed thumbnails are queued for saving in `cover-cache-v1` beside the EBOOT; failed writes are retried. Recently viewed covers are evicted only when the pixel budget is full. Saved thumbnails can load while navigating. New source-image decodes start about 140 ms after release, prioritising the selected folder; once started, they finish even if navigation resumes. Already-loaded RAM thumbnails stay visible during scrolling; new rows show placeholders until their artwork is ready. The first uncached visit still needs the source image decoded. Nearby folders are prefetched while idle, and the already-decoded player cover is reused when it matches the folder’s representative track. Missing art retains the folder icon. Opening a folder previews its artwork and MP3 list in the player; HOME or Circle plays the highlighted track. Nested folders have separate Library entries. The directory browser shows folders and MP3s only.
 
 Cached thumbnails validate the source image and track fingerprints, folder path, theme and pixel checksum. Existing cache files remain readable; directory timestamps are not required. If you add a differently named preferred cover while leaving the old image untouched, delete `cover-cache-v1` and rescan to refresh the choice. Keep the cache for faster subsequent launches.
 
@@ -111,7 +111,7 @@ cc -std=gnu11 -Isrc src/pcm.c src/slide_panel.c tests/pcm_panel_test.c -lm -o /t
 /tmp/joe-pcm
 ```
 
-[Previous validation results](validation/result.json) and the [v0.20 artwork checks](validation/cache-v0.20.json) and [playback regressions](validation/regression-v0.20.json) distinguish emulator/host checks from hardware tests. Emulator scripts in `tests/` are development harnesses with environment-specific paths; older versioned scripts are retained as history. Their audio/art fixtures are synthetic and are not included in the release.
+[Previous validation results](validation/result.json) and the [v0.21 artwork checks](validation/cache-v0.21.json) and [playback regressions](validation/regression-v0.21.json) distinguish emulator/host checks from hardware tests. Emulator scripts in `tests/` are development harnesses with environment-specific paths; older versioned scripts are retained as history. Their audio/art fixtures are synthetic and are not included in the release.
 
 For troubleshooting, `JOE_MUSIC_LOG.txt` is written beside the EBOOT and replaced each launch. Creating `SAFE_MODE.txt` there bypasses helper loading for diagnosis.
 

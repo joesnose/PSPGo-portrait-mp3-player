@@ -10,6 +10,7 @@
 #include <semaphore.h>
 #include <time.h>
 #include <assert.h>
+#include <stdatomic.h>
 #include "gfx.h"
 #include "core.h"
 #include "fs.h"
@@ -31,8 +32,10 @@ static int sceKernelCreateThread(const char *n,int(*entry)(SceSize,void*),int pr
 static int sceKernelStartThread(int id,int size,void *p){(void)id;(void)size;(void)p;return pthread_create(&test_thread,0,test_run,0);}
 static int sceKernelWaitThreadEnd(int id,void *p){(void)id;(void)p;return pthread_join(test_thread,0);}
 static int sceKernelDeleteThread(int id){(void)id;return 0;}
-static int thumbnail_continue(void){return thumb_visible&&(unsigned)(sceKernelGetSystemTimeLow()-thumb_moved)>=140000u;}
-static int find_cover(const unsigned char *data,size_t size,const char *track,uint32_t *dest,uint32_t bg,int logging,unsigned edge,char *source){(void)data;(void)size;(void)bg;(void)logging;assert(test_decode_path[0]&&!strcmp(track,test_decode_path));assert(edge==THUMB_EDGE);test_decodes++;for(unsigned i=0;i<THUMB_PIXELS;i++)dest[i]=thumb_unpack(test_decode_color);strcpy(source,track);return 1;}
+static volatile int thumb_stopping;
+static int thumbnail_continue(void){return !thumb_stopping;}
+static atomic_int test_decode_started;static unsigned test_decode_delay;
+static int find_cover(const unsigned char *data,size_t size,const char *track,uint32_t *dest,uint32_t bg,int logging,unsigned edge,char *source){(void)data;(void)size;(void)bg;(void)logging;assert(test_decode_path[0]&&!strcmp(track,test_decode_path));assert(edge==THUMB_EDGE);test_decodes++;atomic_store(&test_decode_started,1);if(test_decode_delay)usleep(test_decode_delay);if(!thumbnail_continue())return 0;for(unsigned i=0;i<THUMB_PIXELS;i++)dest[i]=thumb_unpack(test_decode_color);strcpy(source,track);return 1;}
 static void pixel(int x,int y,uint32_t color){if(x==10&&y==10)test_pixel=color;}
 void rounded(int x,int y,int w,int h,int r,uint32_t c){(void)x;(void)y;(void)w;(void)h;(void)r;(void)c;test_pixel=0;}
 void rect(int x,int y,int w,int h,uint32_t c){(void)x;(void)y;(void)w;(void)h;(void)c;test_pixel=0;}

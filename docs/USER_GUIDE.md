@@ -1,4 +1,4 @@
-# Portrait Player — PSP Go v0.20
+# Portrait Player — PSP Go v0.21
 
 A native MP3 player for ARK on 6.61. Hold the console **90 degrees clockwise** for the 272 × 480 portrait interface.
 
@@ -6,7 +6,7 @@ A native MP3 player for ARK on 6.61. Hold the console **90 degrees clockwise** f
 
 Version 0.20 retains compact artwork within a 4 MiB pixel budget, queues disk saves with retries, and reuses matching decoded player covers. Nearby albums are prefetched while idle. Playback and seeking are unchanged.
 
-From v0.17–v0.19, replace **`EBOOT.PBP` only** in `PSP/GAME/JoeMusic`; the helper is unchanged. Earlier versions need both `EBOOT.PBP` and `music_buttons.prx`. Keep `folders.cfg`, `position.txt`, `theme.cfg` and the generated `cover-cache-v1` directory. Do not register the helper in seplugins or PLUGINS.TXT.
+From v0.17–v0.20, replace **`EBOOT.PBP` only** in `PSP/GAME/JoeMusic`; the helper is unchanged. Earlier versions need both `EBOOT.PBP` and `music_buttons.prx`. Keep `folders.cfg`, `position.txt`, `theme.cfg` and the generated `cover-cache-v1` directory. Do not register the helper in seplugins or PLUGINS.TXT.
 
 Versions before v0.17 need **both files replaced** for analogue system volume. Normal physical volume direction, themes, shuffle and the player layout are retained.
 
@@ -182,10 +182,16 @@ New thumbnail jobs wait until Library navigation has paused for about 140 ms. Th
 
 Thumbnail colours expand once in the loader instead of on every drawn frame. The worker runs at lower priority and uses interruptible 16 KiB reads for large ID3 tags and image files; JPEG scanline work also checks for resumed navigation. Disk thumbnail reads use one block read before validation, retaining the existing `cover-cache-v1` format. The player avoids loading hidden full-size art while Library is fully open. No cache reset or helper replacement is required for v0.17/v0.18 users.
 
-Sanitized tests cover interrupted tag reads, unchanged tag results and thumbnail serialization/recovery. The artwork emulator test uses 2.4 MB embedded JPEGs, checks navigation while work is paused, confirms selected artwork appears after release, and checks warm-cache reuse. Playback regressions cover the existing seek, selection, pause and track-ending behaviour. See `validation/art-v0.20.json` and `validation/regression-v0.20.json`. Real PSP Go confirmation remains necessary.
+Sanitized tests cover interrupted tag reads, unchanged tag results and thumbnail serialization/recovery. The artwork emulator test uses 2.4 MB embedded JPEGs, checks navigation while work is paused, confirms selected artwork appears after release, and checks warm-cache reuse. Playback regressions cover the existing seek, selection, pause and track-ending behaviour. See `validation/art-v0.19.json` and `validation/regression-v0.20.json`. Real PSP Go confirmation remains necessary.
 
 ### v0.20 artwork cache
 
 Cache-folder detection uses the native PSP directory API. Directory timestamps are ignored; actual image/track fingerprints, paths, theme and checksum still validate saved artwork. Pending saves survive navigation and retry after write failures. Normal exit allows up to 1.5 seconds for pending writes. Existing cache files remain readable. When adding a new preferred image filename without changing the old image, delete `cover-cache-v1` and rescan. Large uncached images still require an initial decode.
 
 Host cache lifecycle and PPSSPP tests passed; physical PSP Go confirmation is still required. See `validation/cache-v0.20.json` and `validation/regression-v0.20.json`.
+
+### v0.21 artwork scheduling
+
+Saved thumbnails may load while scrolling. New source-image decodes still wait for 140 ms without navigation. A started image finishes and retains its result when scrolling resumes, rather than restarting its reads and decode. The worker yields periodically instead of delaying at every chunk/scanline checkpoint. Shutdown still cancels work and joins the worker.
+
+Sanitized host tests explicitly check warm cache reads with navigation held and completion when navigation resumes mid-decode. See `validation/cache-v0.21.json` and `validation/regression-v0.21.json` for PPSSPP checks. This is a hardware-test candidate; large uncached source images still have a decode cost.

@@ -24,7 +24,10 @@ static uint32_t *fb,*panel_pixels,*panel_base;static int buffer;
 static void cover_worker_init(void);
 static void cover_seed(const char *track,const char *source,const uint32_t *pixels);
 static volatile unsigned thumb_visible,thumb_frame;static volatile uint32_t thumb_moved;
-static int thumbnail_continue(void){if(!thumb_visible||(uint32_t)(sceKernelGetSystemTimeLow()-thumb_moved)<140000u)return 0;sceKernelDelayThread(100);return 1;}
+static volatile int thumb_stopping;
+/* Finish a started image rather than throwing away its I/O on every keypress.
+   New source decodes still wait for quiet; yield periodically to audio/UI. */
+static int thumbnail_continue(void){static uint32_t yielded;uint32_t now=sceKernelGetSystemTimeLow();if((uint32_t)(now-yielded)>=2000u){sceKernelDelayThread(100);yielded=now;}return !thumb_stopping;}
 static FILE *art_log;
 void cover_log(FILE *log){art_log=log;}
 static uint32_t cover_pixels[224*224],thumb_work[THUMB_PIXELS];static uint32_t *art=cover_pixels;static int has_art,mixtape;
@@ -199,15 +202,16 @@ static int cover_worker(SceSize size,void *arg){
  for(;;){
   char folder[PATH_CAP],track[PATH_CAP],source[PATH_CAP]="";uint16_t pixels[THUMB_PIXELS];unsigned slot,ticket=0;uint32_t background=0;int saving=0;
   thumb_lock();int quit=thumb_quit;slot=thumb_count;uint32_t now=sceKernelGetSystemTimeLow();int quiet=(uint32_t)(now-thumb_moved)>=140000u;
-  if(!quit&&quiet&&thumb_visible&&due(now,load_retry))for(unsigned i=0;i<thumb_count;i++)if(thumb_cache[i].state==1&&(unsigned)(thumb_frame-thumb_cache[i].seen)<=1u&&(slot==thumb_count||thumb_cache[i].focused>thumb_cache[slot].focused||(thumb_cache[i].focused==thumb_cache[slot].focused&&thumb_cache[i].used>thumb_cache[slot].used)))slot=i;
+  if(!quit&&thumb_visible&&due(now,load_retry))for(unsigned i=0;i<thumb_count;i++)if((thumb_cache[i].state==1||(quiet&&thumb_cache[i].state==4))&&(unsigned)(thumb_frame-thumb_cache[i].seen)<=1u&&(slot==thumb_count||thumb_cache[i].focused>thumb_cache[slot].focused||(thumb_cache[i].focused==thumb_cache[slot].focused&&thumb_cache[i].used>thumb_cache[slot].used)))slot=i;
   if(!quit&&quiet&&slot==thumb_count&&thumb_directory[0]&&due(now,save_retry))for(unsigned i=0;i<thumb_count;i++)if(thumb_cache[i].dirty&&thumb_cache[i].pixels&&thumb_cache[i].source){slot=i;saving=1;break;}
   /* Prepare a small neighbourhood after visible work and pending saves. */
-  if(!quit&&quiet&&thumb_visible&&slot==thumb_count&&due(now,load_retry))for(unsigned distance=1;distance<=8&&slot==thumb_count;distance++){unsigned after=thumb_focus+distance;if(after<thumb_count&&thumb_cache[after].state==1)slot=after;if(slot==thumb_count&&distance<=thumb_focus&&thumb_cache[thumb_focus-distance].state==1)slot=thumb_focus-distance;}
+  if(!quit&&quiet&&thumb_visible&&slot==thumb_count&&due(now,load_retry))for(unsigned distance=1;distance<=8&&slot==thumb_count;distance++){unsigned after=thumb_focus+distance;if(after<thumb_count&&(thumb_cache[after].state==1||thumb_cache[after].state==4))slot=after;if(slot==thumb_count&&distance<=thumb_focus&&(thumb_cache[thumb_focus-distance].state==1||thumb_cache[thumb_focus-distance].state==4))slot=thumb_focus-distance;}
   int has_job=slot<thumb_count;
   if(has_job){AlbumThumb *t=&thumb_cache[slot];ticket=t->ticket;background=t->background;snprintf(folder,sizeof(folder),"%s",t->folder);snprintf(track,sizeof(track),"%s",t->track);if(saving){snprintf(source,sizeof(source),"%s",t->source);memcpy(pixels,t->pixels,sizeof(pixels));}else t->state=2;}
   thumb_unlock();if(quit)break;if(!has_job){SceUInt timeout=20000;sceKernelWaitSema(thumb_wake,1,&timeout);continue;}
   if(saving){int ok=thumb_store_save(thumb_directory,folder,track,source,background,pixels);thumb_lock();if(ok){thumb_saved++;save_retry=0;if(slot<thumb_count&&thumb_cache[slot].ticket==ticket){thumb_cache[slot].dirty=0;free(thumb_cache[slot].source);thumb_cache[slot].source=0;}}else{thumb_errors++;save_retry=sceKernelGetSystemTimeLow()+5000000u;}thumb_unlock();continue;}
   int cached=thumb_store_load(thumb_directory,folder,track,background,pixels),available=cached;
+  if(!cached&&(uint32_t)(sceKernelGetSystemTimeLow()-thumb_moved)<140000u){thumb_lock();if(slot<thumb_count&&thumb_cache[slot].ticket==ticket)thumb_cache[slot].state=4;thumb_unlock();continue;}
   if(!cached){Tags metadata={0};if(!tags_read_interruptible(track,&metadata,thumbnail_continue)){tags_free(&metadata);thumb_lock();if(slot<thumb_count&&thumb_cache[slot].ticket==ticket)thumb_cache[slot].state=1;thumb_unlock();continue;}
    available=find_cover(metadata.art,metadata.art_size,track,thumb_work,background,0,THUMB_EDGE,source);tags_free(&metadata);if(available)for(unsigned i=0;i<THUMB_PIXELS;i++)pixels[i]=thumb_pack(thumb_work[i]);}
   if(!thumbnail_continue()){thumb_lock();if(slot<thumb_count&&thumb_cache[slot].ticket==ticket)thumb_cache[slot].state=1;thumb_unlock();continue;}
@@ -236,7 +240,7 @@ void cover_thumbnails_prepare(char *const *paths,const int *indices,unsigned cou
 }
 void cover_thumbnails_clear(void){if(thumb_mutex>=0)thumb_lock();for(unsigned i=0;i<thumb_count;i++){AlbumThumb *t=&thumb_cache[i];free_pixels(t);free(t->source);t->source=0;t->dirty=0;t->background=PANEL;t->ticket=++thumb_ticket;t->state=t->folder&&t->track?1:3;}memset(hot_thumbs,0,sizeof(hot_thumbs));load_retry=0;if(thumb_mutex>=0)thumb_unlock();}
 void cover_shutdown(void){
- thumb_visible=0;if(thumb_thread>=0){thumb_lock();thumb_quit=1;thumb_unlock();sceKernelSignalSema(thumb_wake,1);sceKernelWaitThreadEnd(thumb_thread,0);sceKernelDeleteThread(thumb_thread);thumb_thread=-1;}
+ thumb_stopping=1;thumb_visible=0;if(thumb_thread>=0){thumb_lock();thumb_quit=1;thumb_unlock();sceKernelSignalSema(thumb_wake,1);sceKernelWaitThreadEnd(thumb_thread,0);sceKernelDeleteThread(thumb_thread);thumb_thread=-1;}
  uint32_t flush_started=sceKernelGetSystemTimeLow();
  for(unsigned i=0;i<thumb_count&&(uint32_t)(sceKernelGetSystemTimeLow()-flush_started)<1500000u;i++){AlbumThumb *t=&thumb_cache[i];if(t->dirty&&t->source&&t->pixels&&thumb_directory[0]){if(thumb_store_save(thumb_directory,t->folder,t->track,t->source,t->background,t->pixels))thumb_saved++;else thumb_errors++;}}
  clear_entries();if(thumb_wake>=0){sceKernelDeleteSema(thumb_wake);thumb_wake=-1;}if(thumb_mutex>=0){sceKernelDeleteSema(thumb_mutex);thumb_mutex=-1;}
