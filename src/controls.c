@@ -32,7 +32,7 @@ int library_folders(const Library *l,int **indices,size_t *count){
 }
 static uint32_t shuffle_random(uint32_t *state){uint32_t x=*state?*state:0x9e3779b9u;x^=x<<13;x^=x>>17;x^=x<<5;return *state=x;}
 int library_shuffle(size_t count,uint32_t *seed,int **out){*out=0;if(!count)return 1;int *p=malloc(count*sizeof(*p));if(!p)return 0;for(size_t i=0;i<count;i++)p[i]=(int)i;for(size_t i=count;i>1;i--){size_t j=shuffle_random(seed)%i;int tmp=p[i-1];p[i-1]=p[j];p[j]=tmp;}*out=p;return 1;}
-int double_tap(uint32_t *last,int *armed,uint32_t now,int event){if(event==PRESS_LONG){*armed=0;return 0;}if(event!=PRESS_SHORT)return 0;if(*armed&&(uint32_t)(now-*last)<350000u){*armed=0;return 1;}*last=now;*armed=1;return 0;}
+int double_tap(uint32_t *last,int *armed,uint32_t now,int event){if(event==PRESS_LONG){*armed=0;return 0;}if(event!=PRESS_SHORT)return 0;if(*armed&&(uint32_t)(now-*last)<180000u){*armed=0;return 1;}*last=now;*armed=1;return 0;}
 
 void browse_idle_touch(BrowseIdle *s,uint32_t now){s->changed=now;s->armed=1;}
 int browse_idle_due(BrowseIdle *s,uint32_t now){if(!s->armed||(uint32_t)(now-s->changed)<4000000u)return 0;s->armed=0;return 1;}

@@ -1,4 +1,4 @@
-# Portrait Player — PSP Go v0.21
+# Portrait Player — PSP Go v0.22
 
 A native MP3 player for ARK on 6.61. Hold the console **90 degrees clockwise** for the 272 × 480 portrait interface.
 
@@ -6,7 +6,7 @@ A native MP3 player for ARK on 6.61. Hold the console **90 degrees clockwise** f
 
 Version 0.20 retains compact artwork within a 4 MiB pixel budget, queues disk saves with retries, and reuses matching decoded player covers. Nearby albums are prefetched while idle. Playback and seeking are unchanged.
 
-From v0.17–v0.20, replace **`EBOOT.PBP` only** in `PSP/GAME/JoeMusic`; the helper is unchanged. Earlier versions need both `EBOOT.PBP` and `music_buttons.prx`. Keep `folders.cfg`, `position.txt`, `theme.cfg` and the generated `cover-cache-v1` directory. Do not register the helper in seplugins or PLUGINS.TXT.
+From v0.17–v0.21, replace **`EBOOT.PBP` only** in `PSP/GAME/JoeMusic`; the helper is unchanged. Earlier versions need both `EBOOT.PBP` and `music_buttons.prx`. Keep `folders.cfg`, `position.txt`, `theme.cfg` and the generated `cover-cache-v1` directory. Do not register the helper in seplugins or PLUGINS.TXT.
 
 Versions before v0.17 need **both files replaced** for analogue system volume. Normal physical volume direction, themes, shuffle and the player layout are retained.
 
@@ -45,7 +45,7 @@ Button names refer to the original printed labels, with the PSP held clockwise.
 | Control | Action |
 |---|---|
 | L / R short press | On the player, browse songs in the current folder. In Library, move between folders without playback |
-| L / R double tap (within 350 ms) | On the player, play previous / next queued song. In Library, move the folder highlight |
+| L / R double tap (within 180 ms) | On the player, play previous / next queued song. In Library, move the folder highlight |
 | L / R hold for 0.8 seconds | Select the first song in the previous / next folder, wrapping at the ends |
 | HOME short press | Play the selected song; pause/resume if already active |
 | HOME hold for 0.8 seconds | Open the native PSP HOME / exit menu |
@@ -195,3 +195,7 @@ Host cache lifecycle and PPSSPP tests passed; physical PSP Go confirmation is st
 Saved thumbnails may load while scrolling. New source-image decodes still wait for 140 ms without navigation. A started image finishes and retains its result when scrolling resumes, rather than restarting its reads and decode. The worker yields periodically instead of delaying at every chunk/scanline checkpoint. Shutdown still cancels work and joins the worker.
 
 Sanitized host tests explicitly check warm cache reads with navigation held and completion when navigation resumes mid-decode. See `validation/cache-v0.21.json` and `validation/regression-v0.21.json` for PPSSPP checks. This is a hardware-test candidate; large uncached source images still have a decode cost.
+
+### v0.22 shoulder timing
+
+The L/R double-tap playback window is now strictly less than 180 ms between short-release events, previously 350 ms. Slower taps browse the selection normally. Long-press folder browsing is unchanged. Host control tests cover the new boundary, ordinary browsing intervals, cancellation and timer wrap; no new hardware or emulator run was performed for this timing-only change.

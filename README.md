@@ -8,9 +8,9 @@ Native PSP MP3 playback for **ARK on 6.61**, with album artwork, folder browsing
 
 ## Download and install
 
-**[Download v0.21](https://github.com/joesnose/PSPGo-portrait-mp3-player/raw/refs/heads/main/downloads/v0.21/portrait-player-v0.21.zip)** · [Release notes](https://github.com/joesnose/PSPGo-portrait-mp3-player/releases/tag/v0.21) · [Checksums](downloads/v0.21/SHA256SUMS.txt) · [Source ZIP](https://github.com/joesnose/PSPGo-portrait-mp3-player/raw/refs/heads/main/downloads/v0.21/portrait-player-v0.21-source.zip)
+**[Download v0.22](https://github.com/joesnose/PSPGo-portrait-mp3-player/raw/refs/heads/main/downloads/v0.22/portrait-player-v0.22.zip)** · [Release notes](https://github.com/joesnose/PSPGo-portrait-mp3-player/releases/tag/v0.22) · [Checksums](downloads/v0.22/SHA256SUMS.txt) · [Source ZIP](https://github.com/joesnose/PSPGo-portrait-mp3-player/raw/refs/heads/main/downloads/v0.22/portrait-player-v0.22-source.zip)
 
-Version **0.21** lets saved thumbnails load while scrolling and finishes an already-started image instead of cancelling it on each navigation input. New source-image decodes still wait for a brief pause, and the low-priority worker yields periodically. The retained cache, playback, seeking and controls are unchanged.
+Version **0.22** shortens the L/R double-tap playback window from 350 ms to 180 ms to reduce accidental skips while browsing songs. The v0.21 artwork improvements are retained.
 
 Extract the ZIP into your existing `PSP/GAME/JoeMusic` folder on the Memory Stick. It appears in the Game menu as **Portrait Player**. The folder name is retained so existing settings continue to work. The application needs:
 
@@ -21,7 +21,7 @@ PSP/GAME/JoeMusic/music_buttons.prx
 
 The app loads its helper itself. **Do not add `music_buttons.prx` to seplugins or PLUGINS.TXT.** The helper reads HOME, volume and slider state and adjusts the system volume through the firmware API. It has no firmware patches or input hooks.
 
-When upgrading, keep `folders.cfg`, `position.txt` and `theme.cfg`. **From v0.17–v0.20, replace `EBOOT.PBP` only; the helper is unchanged.** From v0.16 or earlier, replace both `EBOOT.PBP` and `music_buttons.prx` to get shared system volume.
+When upgrading, keep `folders.cfg`, `position.txt` and `theme.cfg`. **From v0.17–v0.21, replace `EBOOT.PBP` only; the helper is unchanged.** From v0.16 or earlier, replace both `EBOOT.PBP` and `music_buttons.prx` to get shared system volume.
 
 Memory Stick launch is the confirmed setup. Internal-storage launch has a `fatms0:` workaround for the PSP Go's storage redirection, but card access from internal launches still needs hardware confirmation.
 
@@ -34,7 +34,7 @@ Memory Stick launch is the confirmed setup. Internal-storage launch has a `fatms
 | **HOME — short press** | Play the selected song; pause/resume if it is already active. In Library, open the highlighted folder first. |
 | **HOME — hold 0.8 seconds** | Open the native PSP HOME / exit menu. |
 | **L / R — single tap** | Browse previous / next song within the current folder. In Library, move between folders. Acts on release and does not start playback. |
-| **L / R — double tap** | On the player, play previous / next song. Follows the shuffled queue when shuffle is enabled. Tap within 350 ms. In Library, shoulder presses move the folder highlight without playback. |
+| **L / R — double tap** | On the player, play previous / next song. Follows the shuffled queue when shuffle is enabled. Tap within 180 ms. In Library, shoulder presses move the folder highlight without playback. |
 | **L / R — hold 0.8 seconds** | Browse the previous / next album folder, once per hold. In Library, move the folder highlight. |
 | **D-pad Left / Right** | Portrait up / down: scroll songs on the player, or items in Library and menus. |
 | **D-pad Down / Up** | Portrait left / right: browse previous / next album on the player. |

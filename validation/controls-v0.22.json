@@ -1,0 +1,9 @@
+{
+  "version": "0.22",
+  "eboot_sha256": "94d2db0d06e036d7aee3c90ec4b8a0fbbb5f94c2907e6b78520748940bf04376",
+  "double_tap_window_microseconds": 180000,
+  "host_controls_asan_ubsan": "passed: below/exact boundary, 250 ms browsing taps, cancellation, wrap and existing controls",
+  "hardware_test": false,
+  "emulator_test": false,
+  "artwork_and_player_sources_unchanged_from_v0_21": true
+}
